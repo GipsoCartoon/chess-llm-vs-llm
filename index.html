@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="pageTitle">Chess: LLM vs LLM</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1 data-i18n="title">Chess: LLM vs LLM</h1>
+    <div class="language-toggle">
+      <button id="lang-en" class="lang-btn active">EN</button>
+      <button id="lang-ru" class="lang-btn">RU</button>
+    </div>
+  </header>
+
+  <main class="game-area">
+    <div class="left-panel">
+      <div class="captured-pieces captured-white">
+        <h3 data-i18n="capturedByWhite">Captured by White:</h3>
+        <div id="captured-by-white"></div>
+      </div>
+    </div>
+
+    <div class="board-container">
+      <div class="turn-indicator" id="turn-indicator" data-i18n="whiteToMove">White to move</div>
+
+      <div class="eval-bar-container">
+        <span class="eval-label" data-i18n="black">Black</span>
+        <div class="eval-bar">
+          <div class="eval-bar-fill" id="eval-bar-fill" style="width:50%"></div>
+        </div>
+        <span class="eval-label" data-i18n="white">White</span>
+        <span class="eval-score" id="eval-text">0.0</span>
+      </div>
+
+      <div id="chessboard" class="chessboard"></div>
+      <div class="game-status" id="game-status" data-i18n="gameNotStarted">Game not started</div>
+
+      <!-- Loading Indicator -->
+      <div class="loading-indicator" id="loading-indicator" style="display: none;">
+        <div class="loading-spinner"></div>
+        <span id="loading-text" data-i18n="llmThinking">LLM thinking...</span>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="captured-pieces captured-black">
+        <h3 data-i18n="capturedByBlack">Captured by Black:</h3>
+        <div id="captured-by-black"></div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="control-panel">
+    <div class="controls">
+      <button id="start-btn" class="btn btn-primary" data-i18n="startGame">Start Game</button>
+      <button id="pause-btn" class="btn btn-secondary" disabled data-i18n="pause">Pause</button>
+      <button id="step-btn" class="btn btn-secondary" disabled data-i18n="stepForward">Step Forward</button>
+      <button id="reset-btn" class="btn btn-danger" data-i18n="reset">Reset</button>
+    </div>
+
+    <div class="settings">
+      <label for="speed-slider" data-i18n="gameSpeed">Game Speed:</label>
+      <input type="range" id="speed-slider" min="1" max="10" value="5">
+      <span id="speed-value">5 sec</span>
+    </div>
+
+    <!-- Game Mode Selection -->
+    <div class="game-mode-section">
+      <h3 data-i18n="gameMode">Game Mode</h3>
+      <div class="mode-cards">
+        <div class="mode-card" data-mode="llm-vs-llm" id="mode-llm-vs-llm">
+          <div class="mode-icon">🤖</div>
+          <div class="mode-title" data-i18n="llmVsLlm">LLM vs LLM</div>
+          <div class="mode-desc" data-i18n="llmVsLlmDesc">Watch two AI models compete</div>
+        </div>
+        <div class="mode-card" data-mode="human-vs-llm" id="mode-human-vs-llm">
+          <div class="mode-icon">👤</div>
+          <div class="mode-title" data-i18n="humanVsLlm">Human vs LLM</div>
+          <div class="mode-desc" data-i18n="humanVsLlmDesc">Play against the AI</div>
+        </div>
+      </div>
+      <input type="hidden" id="game-mode-select" value="llm-vs-llm">
+
+      <!-- Human Color Selection (shown only in Human vs LLM mode) -->
+      <div class="human-color-section" id="human-color-row" style="display: none;">
+        <h4 data-i18n="humanPlaysAs">Human plays as:</h4>
+        <div class="color-cards">
+          <div class="color-card" data-color="white" id="human-color-white">
+            <div class="color-piece">♔</div>
+            <div class="color-name" data-i18n="white">White</div>
+          </div>
+          <div class="color-card" data-color="black" id="human-color-black">
+            <div class="color-piece">♚</div>
+            <div class="color-name" data-i18n="black">Black</div>
+          </div>
+        </div>
+        <input type="hidden" id="human-color-select" value="white">
+      </div>
+    </div>
+
+    <!-- Player Cards -->
+    <div class="players-container">
+      <!-- White Player Card -->
+      <div class="player-card white-card" id="white-card" draggable="true">
+        <div class="player-header">
+          <div class="player-icon">♔</div>
+          <div class="player-title">
+            <span data-i18n="white">White</span>
+            <span class="player-type" id="white-player-type">LLM</span>
+          </div>
+          <div class="player-status" id="white-status">Ready</div>
+        </div>
+        
+        <div class="player-content" id="white-player-content">
+          <!-- LLM Settings -->
+          <div class="llm-settings" id="white-llm-settings">
+            <div class="input-group">
+              <label data-i18n="model">Model:</label>
+              <input type="text" id="white-model-input" value="google/gemma-4-e4b" placeholder="Model ID">
+            </div>
+            
+            <div class="mode-selector">
+              <label data-i18n="thinkingMode">Thinking Mode:</label>
+              <div class="radio-group">
+                <label class="radio-option" data-mode="llm">
+                  <input type="radio" name="white-mode" value="llm" checked>
+                  <span class="radio-icon">🧠</span>
+                  <span class="radio-text">
+                    <span class="radio-title" data-i18n="neural">Neural</span>
+                    <span class="radio-desc" data-i18n="neuralDesc">LLM only</span>
+                  </span>
+                </label>
+                <label class="radio-option" data-mode="hybrid">
+                  <input type="radio" name="white-mode" value="hybrid">
+                  <span class="radio-icon">⚙️</span>
+                  <span class="radio-text">
+                    <span class="radio-title" data-i18n="hybrid">Hybrid</span>
+                    <span class="radio-desc" data-i18n="hybridDesc">LLM + Engine</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Human Settings (shown only in Human vs LLM when human plays white) -->
+          <div class="human-settings" id="white-human-settings" style="display: none;">
+            <div class="human-badge">
+              <span class="human-icon">👤</span>
+              <span data-i18n="you">You</span>
+            </div>
+            <div class="human-instruction" data-i18n="clickPieceToMove">
+              Click a piece, then click where to move it
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VS Divider with Swap -->
+      <div class="vs-divider">
+        <div class="vs-text">VS</div>
+        <button id="swap-models-btn" class="swap-btn" title="Swap sides">
+          <span>⇄</span>
+        </button>
+      </div>
+
+      <!-- Black Player Card -->
+      <div class="player-card black-card" id="black-card" draggable="true">
+        <div class="player-header">
+          <div class="player-icon">♚</div>
+          <div class="player-title">
+            <span data-i18n="black">Black</span>
+            <span class="player-type" id="black-player-type">LLM</span>
+          </div>
+          <div class="player-status" id="black-status">Ready</div>
+        </div>
+        
+        <div class="player-content" id="black-player-content">
+          <!-- LLM Settings -->
+          <div class="llm-settings" id="black-llm-settings">
+            <div class="input-group">
+              <label data-i18n="model">Model:</label>
+              <input type="text" id="black-model-input" value="qwen/qwen3.5-9b" placeholder="Model ID">
+            </div>
+            
+            <div class="mode-selector">
+              <label data-i18n="thinkingMode">Thinking Mode:</label>
+              <div class="radio-group">
+                <label class="radio-option" data-mode="llm">
+                  <input type="radio" name="black-mode" value="llm" checked>
+                  <span class="radio-icon">🧠</span>
+                  <span class="radio-text">
+                    <span class="radio-title" data-i18n="neural">Neural</span>
+                    <span class="radio-desc" data-i18n="neuralDesc">LLM only</span>
+                  </span>
+                </label>
+                <label class="radio-option" data-mode="hybrid">
+                  <input type="radio" name="black-mode" value="hybrid">
+                  <span class="radio-icon">⚙️</span>
+                  <span class="radio-text">
+                    <span class="radio-title" data-i18n="hybrid">Hybrid</span>
+                    <span class="radio-desc" data-i18n="hybridDesc">LLM + Engine</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Human Settings (shown only in Human vs LLM when human plays black) -->
+          <div class="human-settings" id="black-human-settings" style="display: none;">
+            <div class="human-badge">
+              <span class="human-icon">👤</span>
+              <span data-i18n="you">You</span>
+            </div>
+            <div class="human-instruction" data-i18n="clickPieceToMove">
+              Click a piece, then click where to move it
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Engine Settings Presets -->
+    <div class="engine-section">
+      <h3 data-i18n="engineSettings">Engine Settings</h3>
+      <div style="font-size:12px;color:#888;margin-bottom:8px;">
+        ⚡ Stockfish WASM — <span id="stockfish-status">загрузка...</span>
+      </div>
+      <div class="engine-presets">
+        <button class="preset-btn" data-depth="8" data-i18n="fast">Fast</button>
+        <button class="preset-btn active" data-depth="12" data-i18n="balanced">Balanced</button>
+        <button class="preset-btn" data-depth="18" data-i18n="strong">Strong</button>
+      </div>
+      <div class="engine-custom">
+        <label data-i18n="analysisDepth">Analysis Depth:</label>
+        <input type="number" id="engine-depth" value="12" min="4" max="22">
+        <span class="depth-indicator" id="depth-indicator">12</span>
+      </div>
+    </div>
+
+    <div class="api-config">
+      <h3 data-i18n="apiSettings">API Settings</h3>
+      <div class="config-row">
+        <label>LM Studio URL:</label>
+        <input type="text" id="api-url" value="http://localhost:1234/v1/chat/completions">
+      </div>
+      <div class="config-row">
+        <label data-i18n="temperature">Temperature:</label>
+        <input type="number" id="temperature" value="0.1" min="0" max="2" step="0.1">
+      </div>
+      <div class="config-row">
+        <label data-i18n="maxTokens">Max Tokens:</label>
+        <input type="number" id="max-tokens" value="120" min="10" max="300">
+      </div>
+    </div>
+  </aside>
+
+  <section class="move-log">
+    <h2 data-i18n="moveHistory">Move History</h2>
+    <div id="pgn-display"></div>
+    <button id="export-pgn-btn" class="btn btn-secondary" style="margin-top: 15px;" data-i18n="exportPgn">Export PGN</button>
+  </section>
+
+  <section class="debug-panel">
+    <h2 data-i18n="debug">Debug</h2>
+    <div class="debug-tabs">
+      <button class="debug-tab active" data-tab="white" data-i18n="whiteTab">White</button>
+      <button class="debug-tab" data-tab="black" data-i18n="blackTab">Black</button>
+    </div>
+    <div id="debug-content" class="debug-content">
+      <div class="debug-info">
+        <h4 data-i18n="lastPrompt">Last Prompt:</h4>
+        <pre id="last-prompt"></pre>
+        <h4 data-i18n="modelResponse">Model Response:</h4>
+        <pre id="last-response"></pre>
+        <h4 data-i18n="processedMove">Processed Move:</h4>
+        <pre id="processed-move"></pre>
+        <h4 data-i18n="validationErrors">Validation Errors:</h4>
+        <pre id="validation-errors"></pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="js/stockfish.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
